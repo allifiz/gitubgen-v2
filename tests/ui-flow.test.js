@@ -199,3 +199,34 @@ test("checkpoint berisi RULE_VERSION lama ditolak saat export", async () => {
   assert.equal(u.downloads.length, 0);
   u.dom.window.close();
 });
+
+
+test("DSM baru menampilkan tiket tanpa jam dan warning tanggal invalid; checkpoint lama disembunyikan", async () => {
+  const u = await ui();
+  try {
+    const doc = u.w.document;
+    doc.querySelector("#scan").click();
+    await u.tick();
+    await u.tick();
+    assert.equal(doc.querySelector("#summary").classList.contains("hidden"), false);
+    u.setFile("#dsmFile", {name: "new.md", text: async () => [
+      "**24 November 2026**",
+      "**Maulana**",
+      "## Task 1 | Example",
+      "* GitHub : " + root,
+      "**{Tanggal} November 2026**",
+      "**Maulana**",
+      "## Task 1 | Missing date",
+      "* GitHub : " + root,
+    ].join("\n")});
+    doc.querySelector("#dsmFile").dispatchEvent(new u.w.Event("change"));
+    await u.tick();
+    assert.match(doc.querySelector("#message").textContent, /1 kemunculan tiket DSM ditemukan/);
+    assert.match(doc.querySelector("#message").textContent, /1 kemunculan tiket dilewati.*baris 8/);
+    assert.equal(doc.querySelector("#summary").classList.contains("hidden"), true);
+    assert.equal(doc.querySelector("#previewCard").classList.contains("hidden"), true);
+    assert.equal(doc.querySelector("#export").classList.contains("hidden"), true);
+  } finally {
+    u.dom.window.close();
+  }
+});

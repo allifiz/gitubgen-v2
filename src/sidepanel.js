@@ -62,17 +62,27 @@ async function loadDsm() {
   const file = dsmFile.files[0];
   if (!file) return;
   const selected = selectedAssignees();
-  state.entries = parseDsm(await file.text(), { assignees: selected });
+  const diagnostics = [];
+  state.entries = parseDsm(await file.text(), { assignees: selected, diagnostics });
+  const skipped = diagnostics.length
+    ? ` ${diagnostics.length} kemunculan tiket dilewati karena tanggal/sesi tidak valid (baris ${[...new Set(diagnostics.map((d) => d.line))].join(", ")}). Periksa DSM.`
+    : "";
   if (!state.entries.length)
     showError(
-      "Tidak menemukan tiket DSM lengkap dengan tanggal, sesi, dan assignee.",
+      "Tidak menemukan tiket DSM lengkap dengan tanggal, sesi, dan assignee." + skipped,
     );
-  else showInfo(`${state.entries.length} kemunculan tiket DSM ditemukan.`);
+  else showInfo(`${state.entries.length} kemunculan tiket DSM ditemukan.${skipped}`);
   if (
     state.job?.status === "completed" &&
     state.job.inputContext === inputContext(state.entries)
   )
     updateJob(state.job);
+  else if (state.job?.status === "completed") {
+    // A completed checkpoint belongs to its original input, not the new DSM.
+    $("#progressWrap").classList.add("hidden");
+    $("#summary").classList.add("hidden");
+    $("#previewCard").classList.add("hidden");
+  }
   refreshExportState();
 }
 
@@ -409,3 +419,4 @@ async function reviewChanges(changes) {
     dialog.showModal();
   });
 }
+

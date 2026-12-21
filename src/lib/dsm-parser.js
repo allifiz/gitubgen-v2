@@ -87,14 +87,28 @@ export function parseDsm(markdown, options = {}) {
     const line = cleanMarkdown(raw).replace(/^#+\s*/, "");
     // Only structural date headers can change context. Prose/deadlines cannot.
     const isListItem = /^\s*[-*]\s/.test(raw);
+    const isMeetingHeader =
+      !isListItem && /^(?:DAILY STANDUP MEETING(?:\s*\(DSM\))?|REPORT TASK)$/i.test(line);
+    const isPlaceholderDate =
+      !isListItem && /^\{\s*(?:tanggal|date)\s*\}\s+[a-z]+(?:\s+\d{4})?(?:\s+(?:pukul|jam|dsm|sesi)\b.*)?$/i.test(line);
     const isDateHeader =
       !isListItem &&
       /^(?:(?:senin|selasa|rabu|kamis|jumat|sabtu|minggu),?\s+)?\d{1,2}(?:[/-]\d{1,2}[/-]\d{4}|\s+[a-z]+(?:\s+\d{4})?)(?:\s*(?:-|–)?\s*(?:pukul|jam|dsm|sesi)\b.*)?$/i.test(
         line,
       );
-    if (isDateHeader) {
-      date = parseDateFromText(line, options.year || new Date().getFullYear());
-      session = parseSessionFromText(line);
+    if (isMeetingHeader || isPlaceholderDate || isDateHeader) {
+      // Each meeting/date header starts a new context, even if the date is missing
+      // or invalid. Never attribute the next tasks to the preceding meeting.
+      date = isDateHeader
+        ? parseDateFromText(line, options.year || new Date().getFullYear())
+        : null;
+      session = null;
+      if (date) {
+        const explicitSession = /\b(?:pukul|jam|dsm|sesi)\b/i.test(line);
+        // Date-only DSM is the single afternoon session. This is a reporting
+        // label, not evidence for the start or end time of a task.
+        session = explicitSession ? parseSessionFromText(line) : "16:00";
+      }
       assignees = [];
       indexes = [];
       inTask = false;
@@ -146,7 +160,15 @@ export function parseDsm(markdown, options = {}) {
       .filter(Boolean);
     for (const ticketUrl of new Set(urls))
       for (const assignee of assignees.filter((v) => selected.has(v))) {
-        if (!date || !session) continue;
+        if (!date || !session) {
+          options.diagnostics?.push({
+            code: !date ? "MISSING_OR_INVALID_DATE" : "INVALID_SESSION",
+            assignee,
+            ticketUrl,
+            line: lineIndex + 1,
+          });
+          continue;
+        }
         entries.push({
           assignee,
           date,
@@ -218,3 +240,4 @@ export function collapseDailyEntries(entries) {
       ),
     );
 }
+

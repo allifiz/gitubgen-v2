@@ -35,7 +35,7 @@ Tanggal, sesi, dan PIC hanya dibaca dari header struktural. Catatan task/deadlin
 * Status : Staging
 ```
 
-Format sederhana header tanggal/sesi, header PIC, lalu URL juga didukung. Tanggal tidak valid ditolak. Satu baris KPI mewakili PIC + URL + tanggal; dua sesi DSM digabung.
+Format sederhana header tanggal/sesi, header PIC, lalu URL juga didukung. DSM sesi tunggal seperti `**24 November 2026**` otomatis memakai label sesi sore (16:00), bukan jam mulai/selesai pekerjaan. Header tanggal/sesi eksplisit tetap diprioritaskan. Blok dengan tanggal hilang, placeholder `{Tanggal}`, atau tanggal tidak valid tidak mewarisi tanggal sebelumnya; tiket nyata yang dilewati dilaporkan beserta nomor baris. Satu baris KPI mewakili PIC + URL + tanggal; dua sesi DSM digabung.
 
 ## Aturan waktu
 
@@ -66,3 +66,4 @@ npm run build
 ```
 
 Tes mencakup parser, interval, carryover, beberapa siklus, partial evidence, project scope, graph sampai PR, pagination/partial GraphQL, fallback Recorder independen, checkpoint, impor parsial/rekonsiliasi, round-trip formula/link/note/style/merge, Diagnostic, overlap, dan alur DOM sidepanel. Tes DOM memakai API Chrome/network stub; bukan pengujian token organisasi atau extension terpasang secara langsung.
+
